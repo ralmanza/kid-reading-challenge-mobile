@@ -30,10 +30,18 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  
+  # Image picker for camera and gallery
+  image_picker: ^1.2.1
+  
+  # Dotted border for UI elements
+  dotted_border: ^3.1.0
 
 dev_dependencies:
   flutter_test:
