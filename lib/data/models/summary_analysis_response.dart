@@ -2,6 +2,10 @@ import 'suggested_question.dart';
 
 /// Respuesta completa del análisis de resumen desde la API
 class SummaryAnalysisResponse {
+  // Información del libro
+  final String bookTitle;
+  final String? bookAuthor;
+
   // Validación básica
   final bool valid;
   final int confidence;
@@ -34,6 +38,8 @@ class SummaryAnalysisResponse {
   final bool requiresManualReview;
 
   SummaryAnalysisResponse({
+    required this.bookTitle,
+    this.bookAuthor,
     required this.valid,
     required this.confidence,
     required this.summaryQuality,
@@ -53,6 +59,8 @@ class SummaryAnalysisResponse {
 
   factory SummaryAnalysisResponse.fromJson(Map<String, dynamic> json) {
     return SummaryAnalysisResponse(
+      bookTitle: json['bookTitle'] as String? ?? 'Sin título',
+      bookAuthor: json['bookAuthor'] as String?,
       valid: json['valid'] as bool? ?? false,
       confidence: json['confidence'] as int? ?? 0,
       summaryQuality: json['summaryQuality'] as String? ?? 'FAIR',
@@ -91,6 +99,8 @@ class SummaryAnalysisResponse {
 
   Map<String, dynamic> toJson() {
     return {
+      'bookTitle': bookTitle,
+      'bookAuthor': bookAuthor,
       'valid': valid,
       'confidence': confidence,
       'summaryQuality': summaryQuality,

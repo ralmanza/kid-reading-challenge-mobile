@@ -18,6 +18,7 @@ class AppColors {
   static const Color lightBlue = Color(0xFFDDF4FF); // Light blue background
   static const Color lightOrange = Color(0xFFFFE6CC); // Light orange background
   static const Color lightPurple = Color(0xFFF0E5FF); // Light purple background
+  static const Color lightRed = Color(0xFFFFE5E5); // Light red background
   
   // Neutral Colors
   static const Color white = Color(0xFFFFFFFF);
