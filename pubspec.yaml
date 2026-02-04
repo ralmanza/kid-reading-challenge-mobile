@@ -40,6 +40,20 @@ dependencies:
   # Image picker for camera and gallery
   image_picker: ^1.2.1
   
+  # State management
+  flutter_riverpod: ^2.5.1
+  
+  # HTTP client
+  dio: ^5.4.0
+  
+  # Logging
+  logger: ^2.0.2
+  
+  # Image optimization
+  flutter_image_compress: ^2.1.0
+  path_provider: ^2.1.2
+  path: ^1.9.0
+  
   # Dotted border for UI elements
   dotted_border: ^3.1.0
 
