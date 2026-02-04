@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/summary_analysis_response.dart';
-import '../providers/summary_provider.dart';
+import '../providers/viewmodel_providers.dart';
 import '../widgets/result_header.dart';
 import '../widgets/expandable_section.dart';
 
@@ -124,7 +124,7 @@ class SummaryResultScreen extends ConsumerWidget {
 
   void _handleBack(BuildContext context, WidgetRef ref) {
     // Resetear el estado del provider
-    ref.read(validationProvider.notifier).reset();
+    ref.read(validationViewModelProvider.notifier).reset();
     // Volver al screen anterior
     Navigator.of(context).pop();
   }

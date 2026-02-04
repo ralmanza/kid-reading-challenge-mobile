@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_logger.dart';
-import '../../core/utils/app_snackbar.dart';
+import '../utils/app_snackbar.dart';
 import '../../core/utils/image_utils.dart';
-import '../providers/summary_provider.dart';
+import '../providers/viewmodel_providers.dart';
+import '../viewmodels/validation_state.dart';
 import '../widgets/photo_preview_grid.dart';
 import '../widgets/tips_section.dart';
 import 'summary_result_screen.dart';
@@ -50,9 +51,6 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
   ];
   static const String _validateButtonTitle = "Validar mi resumen";
   static const String _photoLimitReached = "Has alcanzado el límite de 5 fotos";
-  static const String _noPhotosSelected =
-      "Debes agregar al menos una foto de tu resumen";
-  static const String _titleRequired = "El título del libro es requerido";
 
   Future<void> _takePhoto() async {
     if (_selectedPhotos.length >= _maxPhotos) {
@@ -117,57 +115,49 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
   }
 
   void _handleValidation() {
-    if (_selectedPhotos.isEmpty) {
-      AppSnackBar.showError(context, _noPhotosSelected);
-      return;
-    }
+    final input = ValidationInput(
+      photos: _selectedPhotos,
+      bookTitle: _titleController.text.trim(),
+      author: _authorController.text.trim().isEmpty
+          ? null
+          : _authorController.text.trim(),
+    );
 
-    if (_titleController.text.trim().isEmpty) {
-      AppSnackBar.showError(context, _titleRequired);
-      return;
-    }
-
-    ref.read(validationProvider.notifier).validateSummary(
-          bookTitle: _titleController.text.trim(),
-          author: _authorController.text.trim().isEmpty
-              ? null
-              : _authorController.text.trim(),
-          photos: _selectedPhotos,
-        );
+    ref.read(validationViewModelProvider.notifier).validateSummary(input);
   }
-
-
 
   @override
   Widget build(BuildContext context) {
-    final validationState = ref.watch(validationProvider);
+    final validationState = ref.watch(validationViewModelProvider);
 
-    ref.listen<ValidationState>(validationProvider, (previous, next) {
-      if (next.result != null && !next.isLoading && !_hasNavigated) {
-        _hasNavigated = true;
-
-        Navigator.of(context)
-            .push(
-              MaterialPageRoute(
-                builder: (context) => SummaryResultScreen(result: next.result!),
-              ),
-            )
-            .then((_) {
-              _hasNavigated = false;
-              _selectedPhotos.clear();
-              _titleController.clear();
-              _authorController.clear();
-              setState(() {});
-            });
-      }
-
-      if (previous?.isLoading == true && !next.isLoading && next.result == null) {
-        final error = ref.read(validationProvider.notifier).lastError;
-        if (error != null) {
-          AppSnackBar.showError(context, 'Error al validar el resumen. Intenta de nuevo.');
-        }
+    ref.listen<ValidationState>(validationViewModelProvider, (previous, next) {
+      switch (next) {
+        case ValidationSuccess(:final result):
+          if (!_hasNavigated) {
+            _hasNavigated = true;
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    builder: (context) => SummaryResultScreen(result: result),
+                  ),
+                )
+                .then((_) {
+                  _hasNavigated = false;
+                  _selectedPhotos.clear();
+                  _titleController.clear();
+                  _authorController.clear();
+                  ref.read(validationViewModelProvider.notifier).reset();
+                  setState(() {});
+                });
+          }
+        case ValidationError(:final message):
+          AppSnackBar.showError(context, message);
+        default:
+          break;
       }
     });
+
+    final isLoading = validationState is ValidationLoading;
 
     return Scaffold(
       backgroundColor: AppColors.offWhite,
@@ -198,7 +188,7 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
             ),
           ),
 
-          _buildBottomActions(validationState.isLoading),
+          _buildBottomActions(isLoading),
         ],
       ),
     );
