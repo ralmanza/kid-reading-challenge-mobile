@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.ralmanza.odi.mobileapp"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36        // Android 16
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -24,8 +24,8 @@ android {
         applicationId = "com.ralmanza.odi.mobileapp"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 24        // Android 7.0 Nougat (2016) - 95% market coverage
+        targetSdk = 36     // Android 16 (2024) - Latest stable
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
