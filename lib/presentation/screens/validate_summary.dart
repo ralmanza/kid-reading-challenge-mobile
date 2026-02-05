@@ -41,14 +41,6 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
   static const String _bookTitleHint = "Escribe el título del libro";
   static const String _authorLabel = "Autor (opcional)";
   static const String _authorHint = "Escribe el nombre del autor";
-  static const String _tipsTitle = "📝 Consejos para tu resumen:";
-  static const List<String> _tips = [
-    "Escribe con letra clara y legible",
-    "Menciona los personajes principales",
-    "Cuenta qué pasó en la historia",
-    "Asegúrate de que las fotos estén bien iluminadas",
-    "Si tu resumen tiene varias páginas, sube todas las fotos(Máximo 5 fotos)",
-  ];
   static const String _validateButtonTitle = "Validar mi resumen";
   static const String _photoLimitReached = "Has alcanzado el límite de 5 fotos";
 
@@ -181,7 +173,7 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
                   ],
 
                   if (_selectedPhotos.isEmpty) ...[
-                    const TipsSection(title: _tipsTitle, tips: _tips),
+                    const TipsSection(),
                   ],
                 ],
               ),

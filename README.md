@@ -80,7 +80,7 @@ El proyecto utiliza un archivo `.env` en formato JSON para la configuración.
 Copia el archivo de ejemplo:
 
 ```bash
-cp .env.example .env
+cp .env
 ```
 
 #### 2. Editar Variables
@@ -90,8 +90,7 @@ Edita `.env` con tus valores locales:
 ```json
 {
   "BASE_URL": "http://10.0.2.2:8080",
-  "API_TIMEOUT": "60",
-  "ENVIRONMENT": "development"
+  "API_TIMEOUT": "60"
 }
 ```
 
@@ -112,7 +111,6 @@ En producción, las variables se configuran mediante:
 env:
   BASE_URL: ${{ secrets.API_BASE_URL }}
   API_TIMEOUT: "30"
-  ENVIRONMENT: "production"
 ```
 
 ---
@@ -177,15 +175,13 @@ flutter run -d <device-id> --dart-define-from-file=.env
 |----------|-------------|-------------------|-------------------|
 | `BASE_URL` | URL base del API | `http://10.0.2.2:8080` | `https://api.retolectura.com` |
 | `API_TIMEOUT` | Timeout en segundos | `60` | `30` |
-| `ENVIRONMENT` | Ambiente actual | `development` | `production` |
 
 ### Archivo `.env` Local
 
 ```json
 {
   "BASE_URL": "http://10.0.2.2:8080",
-  "API_TIMEOUT": "60",
-  "ENVIRONMENT": "development"
+  "API_TIMEOUT": "60"
 }
 ```
 
@@ -265,10 +261,10 @@ flutter build ios --dart-define-from-file=.env
 
 ### Error: "No .env file found"
 
-**Solución:** Crea el archivo `.env` basado en `.env.example`
+**Solución:** Crea el archivo `.env`
 
 ```bash
-cp .env.example .env
+cp  .env
 ```
 
 ### Error: "API timeout"
@@ -304,28 +300,6 @@ cp .env.example .env
 ---
 
 ## 📝 Contribución
-
-### Workflow
-
-1. Fork el proyecto
-2. Crea una rama (`git checkout -b feature/nueva-caracteristica`)
-3. Commit tus cambios (`git commit -m 'Agrega nueva característica'`)
-4. Push a la rama (`git push origin feature/nueva-caracteristica`)
-5. Abre un Pull Request
-
-### Estándares de Código
-
-- Seguir [Effective Dart](https://dart.dev/guides/language/effective-dart)
-- Usar `flutter format` antes de commit
-- Mantener cobertura de tests
-- Documentar funciones públicas
-
----
-
-## 📄 Licencia
-
-Este proyecto es privado y no está publicado en pub.dev.
-
 ---
 
 ## 👥 Equipo

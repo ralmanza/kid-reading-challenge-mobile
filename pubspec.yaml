@@ -54,6 +54,10 @@ dependencies:
   path_provider: ^2.1.2
   path: ^1.9.0
   
+  # Image validation
+  shared_preferences: ^2.2.2
+  image: ^4.1.7
+  
   # Dotted border for UI elements
   dotted_border: ^3.1.0
 

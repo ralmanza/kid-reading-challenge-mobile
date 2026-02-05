@@ -10,7 +10,7 @@ import 'app_logger.dart';
 /// - Max file size: 2MB
 /// - Max resolution: 1920px (width or height)
 class ImageUtils {
-  static const int maxFileSizeBytes = 2 * 1024 * 1024; // 2MB
+  static const double maxFileSizeBytes = 1 * 1024 * 1024; // 1.5MB
   static const int maxResolution = 1920;
   static const int defaultQuality = 85;
 
@@ -29,7 +29,7 @@ class ImageUtils {
       // Check if image needs optimization
       final fileSize = await file.length();
       if (fileSize <= maxFileSizeBytes) {
-        AppLogger.debug('Image already under 2MB, skipping compression');
+        AppLogger.debug('Image already under 1MB, skipping compression');
         return file;
       }
 
