@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/models/quiz_answer.dart';
 import '../../data/models/suggested_question.dart';
 import '../../data/models/summary_analysis_response.dart';
 import 'quiz_state.dart';
@@ -7,20 +6,20 @@ import 'quiz_state.dart';
 class QuizViewModel extends StateNotifier<QuizState> {
   final SummaryAnalysisResponse _result;
   final List<SuggestedQuestion> _questions;
-  final DateTime _startTime;
-  final List<int?> _userAnswers;
+  final Map<int, int?> _userAnswers;
 
   QuizViewModel({
     required SummaryAnalysisResponse result,
     required List<SuggestedQuestion> questions,
   })  : _result = result,
         _questions = _shuffleQuestions(questions),
-        _startTime = DateTime.now(),
-        _userAnswers = List.filled(questions.length, null),
+        _userAnswers = {},
         super(QuizInProgress(
           currentQuestionIndex: 0,
-          userAnswers: List.filled(questions.length, null),
           totalQuestions: questions.length,
+          userAnswers: {},
+          result: result,
+          questions: _shuffleQuestions(questions),
         ));
 
   void selectAnswer(int optionIndex) {
@@ -29,8 +28,10 @@ class QuizViewModel extends StateNotifier<QuizState> {
 
     state = QuizInProgress(
       currentQuestionIndex: current.currentQuestionIndex,
-      userAnswers: List.from(_userAnswers),
       totalQuestions: current.totalQuestions,
+      userAnswers: Map.from(_userAnswers),
+      result: _result,
+      questions: _questions,
     );
   }
 
@@ -43,8 +44,10 @@ class QuizViewModel extends StateNotifier<QuizState> {
     if (current.currentQuestionIndex < _questions.length - 1) {
       state = QuizInProgress(
         currentQuestionIndex: current.currentQuestionIndex + 1,
-        userAnswers: List.from(_userAnswers),
         totalQuestions: current.totalQuestions,
+        userAnswers: Map.from(_userAnswers),
+        result: _result,
+        questions: _questions,
       );
     } else {
       _completeQuiz();
@@ -52,20 +55,13 @@ class QuizViewModel extends StateNotifier<QuizState> {
   }
 
   void _completeQuiz() {
-    final answers = <QuizAnswer>[];
     int correctCount = 0;
 
     for (int i = 0; i < _questions.length; i++) {
-      final isCorrect = _userAnswers[i] == _questions[i].correctAnswer;
-      if (isCorrect) correctCount++;
-
-      answers.add(QuizAnswer(
-        question: _questions[i].question,
-        options: _questions[i].options,
-        correctAnswer: _questions[i].correctAnswer,
-        userAnswer: _userAnswers[i]!,
-        isCorrect: isCorrect,
-      ));
+      final userAnswer = _userAnswers[i];
+      if (userAnswer != null && userAnswer == _questions[i].correctAnswer) {
+        correctCount++;
+      }
     }
 
     final percentage = (correctCount / _questions.length * 100);
@@ -73,11 +69,9 @@ class QuizViewModel extends StateNotifier<QuizState> {
 
     state = QuizCompleted(
       result: _result,
-      answers: answers,
-      correctCount: correctCount,
+      score: correctCount,
       totalQuestions: _questions.length,
       passed: passed,
-      timeTaken: DateTime.now().difference(_startTime),
     );
   }
 

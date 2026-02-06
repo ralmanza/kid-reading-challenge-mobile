@@ -12,8 +12,8 @@ class ValidationRateLimiter {
   static const String _keyHourlyCount = 'validation_hourly_count';
   static const String _keyHourlyTimestamp = 'validation_hourly_timestamp';
 
-  static const int maxDailyAttempts = 10;
-  static const int maxHourlyAttempts = 5;
+  static const int maxDailyAttempts = 30;
+  static const int maxHourlyAttempts = 10;
 
   /// Verifica si el usuario puede hacer una validación
   static Future<RateLimitResult> canAttempt() async {

@@ -119,7 +119,9 @@ class SummaryResultScreen extends ConsumerWidget {
               ],
             ),
           ),
-          if (quizPassed == true) const ConfettiOverlay(),
+          // CONFETTI OVERLAY - Should be on top
+          if (quizPassed == true) 
+            const ConfettiOverlay(),
         ],
       ),
     );

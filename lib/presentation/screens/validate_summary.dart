@@ -217,10 +217,15 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
                     setState(() {});
                   });
             } else {
+              // No quiz, go directly to result screen
+              // Show confetti if reading was verified
               Navigator.of(context)
                   .push(
                     MaterialPageRoute(
-                      builder: (context) => SummaryResultScreen(result: result),
+                      builder: (context) => SummaryResultScreen(
+                        result: result,
+                        quizPassed: result.readingVerified,
+                      ),
                     ),
                   )
                   .then((_) {

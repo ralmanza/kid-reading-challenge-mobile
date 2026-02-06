@@ -1,5 +1,5 @@
-import '../../data/models/quiz_answer.dart';
 import '../../data/models/summary_analysis_response.dart';
+import '../../data/models/suggested_question.dart';
 
 sealed class QuizState {
   const QuizState();
@@ -11,48 +11,56 @@ class QuizInitial extends QuizState {
 
 class QuizInProgress extends QuizState {
   final int currentQuestionIndex;
-  final List<int?> userAnswers;
   final int totalQuestions;
+  final Map<int, int?> userAnswers;
+  final SummaryAnalysisResponse result;
+  final List<SuggestedQuestion> questions;
 
   const QuizInProgress({
     required this.currentQuestionIndex,
-    required this.userAnswers,
     required this.totalQuestions,
+    required this.userAnswers,
+    required this.result,
+    required this.questions,
   });
 
-  int get answeredCount {
-    return userAnswers.where((answer) => answer != null).length;
-  }
-
-  double get currentScore {
-    if (answeredCount == 0) return 0;
-    
-    int correctCount = 0;
+  int get correctCount {
+    int count = 0;
     for (int i = 0; i < currentQuestionIndex; i++) {
-      if (userAnswers[i] != null) {
-        correctCount++;
+      final userAnswer = userAnswers[i];
+      if (userAnswer != null && userAnswer == questions[i].correctAnswer) {
+        count++;
       }
     }
-    return (correctCount / answeredCount * 100);
+    return count;
+  }
+
+  QuizInProgress copyWith({
+    int? currentQuestionIndex,
+    Map<int, int?>? userAnswers,
+  }) {
+    return QuizInProgress(
+      currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
+      totalQuestions: totalQuestions,
+      userAnswers: userAnswers ?? this.userAnswers,
+      result: result,
+      questions: questions,
+    );
   }
 }
 
 class QuizCompleted extends QuizState {
   final SummaryAnalysisResponse result;
-  final List<QuizAnswer> answers;
-  final int correctCount;
+  final int score;
   final int totalQuestions;
   final bool passed;
-  final Duration timeTaken;
 
   const QuizCompleted({
     required this.result,
-    required this.answers,
-    required this.correctCount,
+    required this.score,
     required this.totalQuestions,
     required this.passed,
-    required this.timeTaken,
   });
 
-  double get percentage => (correctCount / totalQuestions * 100);
+  double get percentage => (score / totalQuestions * 100);
 }

@@ -84,20 +84,13 @@ class _QuizScreenContent extends ConsumerWidget {
   ) {
     final question = questions[state.currentQuestionIndex];
     final selectedOption = state.userAnswers[state.currentQuestionIndex];
-    
-    int correctCount = 0;
-    for (int i = 0; i < state.currentQuestionIndex; i++) {
-      if (state.userAnswers[i] == questions[i].correctAnswer) {
-        correctCount++;
-      }
-    }
 
     return Column(
       children: [
         QuizProgressBar(
           current: state.currentQuestionIndex + 1,
           total: state.totalQuestions,
-          correctCount: correctCount,
+          correctCount: state.correctCount,
         ),
         Expanded(
           child: SingleChildScrollView(
