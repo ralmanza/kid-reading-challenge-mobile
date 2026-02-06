@@ -14,6 +14,7 @@ import '../widgets/fullscreen_photo_viewer.dart';
 import '../widgets/validation_loading_overlay.dart';
 import '../widgets/validation_error_overlay.dart';
 import 'summary_result_screen.dart';
+import 'quiz_screen.dart';
 
 class ValidateSummary extends ConsumerStatefulWidget {
   const ValidateSummary({super.key});
@@ -196,23 +197,43 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
         case ValidationSuccess(:final result):
           if (!_hasNavigated) {
             _hasNavigated = true;
-            Navigator.of(context)
-                .push(
-                  MaterialPageRoute(
-                    builder: (context) => SummaryResultScreen(result: result),
-                  ),
-                )
-                .then((_) {
-                  _hasNavigated = false;
-                  _selectedPhotos.clear();
-                  _titleController.clear();
-                  _authorController.clear();
-                  ref.read(validationViewModelProvider.notifier).reset();
-                  setState(() {});
-                });
+            
+            if (result.suggestedQuestions.isNotEmpty) {
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (context) => QuizScreen(
+                        result: result,
+                        questions: result.suggestedQuestions,
+                      ),
+                    ),
+                  )
+                  .then((_) {
+                    _hasNavigated = false;
+                    _selectedPhotos.clear();
+                    _titleController.clear();
+                    _authorController.clear();
+                    ref.read(validationViewModelProvider.notifier).reset();
+                    setState(() {});
+                  });
+            } else {
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (context) => SummaryResultScreen(result: result),
+                    ),
+                  )
+                  .then((_) {
+                    _hasNavigated = false;
+                    _selectedPhotos.clear();
+                    _titleController.clear();
+                    _authorController.clear();
+                    ref.read(validationViewModelProvider.notifier).reset();
+                    setState(() {});
+                  });
+            }
           }
         case ValidationError():
-          // Error is handled by overlay, no SnackBar needed
           break;
         default:
           break;

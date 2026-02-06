@@ -167,11 +167,16 @@ class ValidationErrorOverlay extends StatelessWidget {
         lowerMessage.contains('internal')) {
       return 'Estamos teniendo problemas técnicos.\nPor favor, intenta más tarde.';
     }
+
     
     if (lowerMessage.contains('400') || 
         lowerMessage.contains('bad request') ||
         lowerMessage.contains('invalid')) {
       return 'No pudimos procesar tu resumen.\nAsegúrate de que las fotos sean claras y legibles.';
+    }
+
+    if (lowerMessage.contains('Has alcanzado el límite')) {
+    return lowerMessage;
     }
     
     // Default message
