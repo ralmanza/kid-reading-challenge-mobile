@@ -11,6 +11,8 @@ import '../viewmodels/validation_state.dart';
 import '../widgets/photo_carousel.dart';
 import '../widgets/empty_photo_state.dart';
 import '../widgets/fullscreen_photo_viewer.dart';
+import '../widgets/validation_loading_overlay.dart';
+import '../widgets/validation_error_overlay.dart';
 import 'summary_result_screen.dart';
 
 class ValidateSummary extends ConsumerStatefulWidget {
@@ -209,8 +211,9 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
                   setState(() {});
                 });
           }
-        case ValidationError(:final message):
-          AppSnackBar.showError(context, message);
+        case ValidationError():
+          // Error is handled by overlay, no SnackBar needed
+          break;
         default:
           break;
       }
@@ -218,60 +221,77 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
 
     final isLoading = validationState is ValidationLoading;
 
-    return Scaffold(
-      backgroundColor: AppColors.offWhite,
-      appBar: AppBar(title: const Text(_validateSummaryTitle)),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Animated transition between empty state and photo carousel
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    transitionBuilder: (child, animation) {
-                      return FadeTransition(
-                        opacity: animation,
-                        child: ScaleTransition(
-                          scale: animation,
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: _selectedPhotos.isEmpty
-                        ? EmptyPhotoState(
-                            key: const ValueKey('empty'),
-                            onTakePhoto: _takePhoto,
-                            onPickFromGallery: _pickFromGallery,
-                          )
-                        : PhotoCarousel(
-                            key: const ValueKey('carousel'),
-                            photos: _selectedPhotos,
-                            maxPhotos: _maxPhotos,
-                            onDeletePhoto: _deletePhoto,
-                            onPhotoTap: _showFullscreenPhoto,
-                          ),
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: AppColors.offWhite,
+          appBar: AppBar(title: const Text(_validateSummaryTitle)),
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Animated transition between empty state and photo carousel
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 300),
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(
+                              scale: animation,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: _selectedPhotos.isEmpty
+                            ? EmptyPhotoState(
+                                key: const ValueKey('empty'),
+                                onTakePhoto: _takePhoto,
+                                onPickFromGallery: _pickFromGallery,
+                              )
+                            : PhotoCarousel(
+                                key: const ValueKey('carousel'),
+                                photos: _selectedPhotos,
+                                maxPhotos: _maxPhotos,
+                                onDeletePhoto: _deletePhoto,
+                                onPhotoTap: _showFullscreenPhoto,
+                              ),
+                      ),
+
+                      // Show add photo button and form when photos are selected
+                      if (_selectedPhotos.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _buildAddPhotoButton(),
+                        const SizedBox(height: 24),
+                        _buildBookInfoForm(),
+                      ],
+                    ],
                   ),
-
-                  // Show add photo button and form when photos are selected
-                  if (_selectedPhotos.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _buildAddPhotoButton(),
-                    const SizedBox(height: 24),
-                    _buildBookInfoForm(),
-                  ],
-                ],
+                ),
               ),
-            ),
-          ),
 
-          // Bottom actions - only show when photos are selected
-          if (_selectedPhotos.isNotEmpty) _buildBottomActions(isLoading),
-        ],
-      ),
+              // Bottom actions - only show when photos are selected
+              if (_selectedPhotos.isNotEmpty) _buildBottomActions(isLoading),
+            ],
+          ),
+        ),
+
+        // Loading overlay
+        if (isLoading) const ValidationLoadingOverlay(),
+
+        // Error overlay
+        if (validationState case ValidationError(:final message))
+          ValidationErrorOverlay(
+            message: message,
+            onRetry: _handleValidation,
+            onCancel: () {
+              ref.read(validationViewModelProvider.notifier).reset();
+            },
+          ),
+      ],
     );
   }
 
@@ -363,37 +383,28 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
             onPressed: isLoading ? null : _handleValidation,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGreen,
+              disabledBackgroundColor: AppColors.primaryGreen.withValues(alpha: 0.6),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: isLoading
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.check_circle_outline, size: 24),
-                      SizedBox(width: 12),
-                      Text(
-                        _validateButtonTitle,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_circle_outline, size: 24),
+                SizedBox(width: 12),
+                Text(
+                  _validateButtonTitle,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-

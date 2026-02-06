@@ -3,33 +3,23 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import '../utils/app_logger.dart';
 
-/// Validador de imágenes para prevenir el envío de fotos inválidas
-/// que no sean resúmenes escritos.
-///
-/// Validaciones implementadas:
-/// - Aspect ratio (documentos suelen ser verticales)
-/// - Tamaño mínimo de archivo
-/// - Resolución mínima
-/// - Formato de imagen válido
+/// Validador de imágenes para prevenir el envío de fotos inválidas.
 class ImageValidator {
-  // Configuración de validaciones
-  static const double minAspectRatio = 0.3; // Muy horizontal
-  static const double maxAspectRatio = 1.5; // Muy cuadrado/horizontal
-  static const int minFileSizeBytes = 30 * 1024; // 30KB
-  static const int minWidth = 400;
-  static const int minHeight = 400;
+  static const double minAspectRatio = 0.2;
+  static const double maxAspectRatio = 3.0;
+  static const int minFileSizeBytes = 10 * 1024;
+  static const int minWidth = 200;
+  static const int minHeight = 200;
+  static const int minBrightness = 15;
 
-  /// Valida si una imagen parece ser un documento/resumen
   static Future<ImageValidationResult> validate(File imageFile) async {
     try {
-      // 1. Validar que el archivo existe
       if (!await imageFile.exists()) {
         return ImageValidationResult.invalid(
           'El archivo de imagen no existe',
         );
       }
 
-      // 2. Validar tamaño de archivo
       final fileSize = await imageFile.length();
       if (fileSize < minFileSizeBytes) {
         return ImageValidationResult.invalid(
@@ -37,7 +27,6 @@ class ImageValidator {
         );
       }
 
-      // 3. Decodificar imagen para análisis
       final Uint8List imageBytes = await imageFile.readAsBytes();
       final img.Image? decodedImage = img.decodeImage(imageBytes);
 
@@ -47,16 +36,13 @@ class ImageValidator {
         );
       }
 
-      // 4. Validar resolución mínima
       if (decodedImage.width < minWidth || decodedImage.height < minHeight) {
         return ImageValidationResult.invalid(
           'La resolución de la imagen es muy baja. Toma una foto más clara.',
         );
       }
 
-      // 5. Validar aspect ratio (documentos suelen ser verticales)
       final aspectRatio = decodedImage.width / decodedImage.height;
-
       if (aspectRatio < minAspectRatio) {
         return ImageValidationResult.invalid(
           'La imagen parece estar muy inclinada. Toma la foto desde arriba.',
@@ -69,15 +55,13 @@ class ImageValidator {
         );
       }
 
-      // 6. Validar brillo promedio (documentos suelen ser claros)
       final brightness = _calculateAverageBrightness(decodedImage);
-      if (brightness < 30) {
+      if (brightness < minBrightness) {
         return ImageValidationResult.invalid(
           'La imagen está muy oscura. Toma la foto con mejor iluminación.',
         );
       }
 
-      // Todas las validaciones pasaron
       return ImageValidationResult.valid();
     } catch (e, stackTrace) {
       AppLogger.error('Error validating image', e, stackTrace);
