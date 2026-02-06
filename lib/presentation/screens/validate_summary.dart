@@ -8,8 +8,9 @@ import '../utils/app_snackbar.dart';
 import '../../core/utils/image_utils.dart';
 import '../providers/viewmodel_providers.dart';
 import '../viewmodels/validation_state.dart';
-import '../widgets/photo_preview_grid.dart';
-import '../widgets/tips_section.dart';
+import '../widgets/photo_carousel.dart';
+import '../widgets/empty_photo_state.dart';
+import '../widgets/fullscreen_photo_viewer.dart';
 import 'summary_result_screen.dart';
 
 class ValidateSummary extends ConsumerStatefulWidget {
@@ -35,8 +36,6 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
   }
 
   static const String _validateSummaryTitle = "Validar Resumen";
-  static const String _takePhotoTitle = "Cámara";
-  static const String _selectFromGalleryTitle = "Galería";
   static const String _bookTitleLabel = "Título del libro";
   static const String _bookTitleHint = "Escribe el título del libro";
   static const String _authorLabel = "Autor (opcional)";
@@ -106,6 +105,74 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
     });
   }
 
+  void _showPhotoPickerDialog() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.purple.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.camera_alt, color: AppColors.purple),
+                ),
+                title: const Text('Tomar foto'),
+                subtitle: const Text('Usa la cámara'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _takePhoto();
+                },
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.brightBlue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.photo_library, color: AppColors.brightBlue),
+                ),
+                title: const Text('Seleccionar de galería'),
+                subtitle: const Text('Elige fotos existentes'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickFromGallery();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showFullscreenPhoto(int index) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => FullscreenPhotoViewer(
+          photos: _selectedPhotos,
+          initialIndex: index,
+          onDelete: (deleteIndex) {
+            setState(() {
+              _selectedPhotos.removeAt(deleteIndex);
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void _handleValidation() {
     final input = ValidationInput(
       photos: _selectedPhotos,
@@ -162,26 +229,79 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Animated transition between empty state and photo carousel
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: animation,
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _selectedPhotos.isEmpty
+                        ? EmptyPhotoState(
+                            key: const ValueKey('empty'),
+                            onTakePhoto: _takePhoto,
+                            onPickFromGallery: _pickFromGallery,
+                          )
+                        : PhotoCarousel(
+                            key: const ValueKey('carousel'),
+                            photos: _selectedPhotos,
+                            maxPhotos: _maxPhotos,
+                            onDeletePhoto: _deletePhoto,
+                            onPhotoTap: _showFullscreenPhoto,
+                          ),
+                  ),
+
+                  // Show add photo button and form when photos are selected
                   if (_selectedPhotos.isNotEmpty) ...[
-                    PhotoPreviewGrid(
-                      photos: _selectedPhotos,
-                      onDeletePhoto: _deletePhoto,
-                    ),
+                    const SizedBox(height: 16),
+                    _buildAddPhotoButton(),
                     const SizedBox(height: 24),
                     _buildBookInfoForm(),
-                    const SizedBox(height: 20),
-                  ],
-
-                  if (_selectedPhotos.isEmpty) ...[
-                    const TipsSection(),
                   ],
                 ],
               ),
             ),
           ),
 
-          _buildBottomActions(isLoading),
+          // Bottom actions - only show when photos are selected
+          if (_selectedPhotos.isNotEmpty) _buildBottomActions(isLoading),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAddPhotoButton() {
+    final canAddMore = _selectedPhotos.length < _maxPhotos;
+    
+    return Center(
+      child: OutlinedButton.icon(
+        onPressed: canAddMore ? _showPhotoPickerDialog : null,
+        icon: Icon(
+          Icons.add_photo_alternate,
+          size: 20,
+        ),
+        label: Text(
+          canAddMore 
+              ? 'Agregar foto (${_selectedPhotos.length}/$_maxPhotos)'
+              : 'Máximo de fotos alcanzado',
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: canAddMore ? AppColors.primaryGreen : AppColors.textSecondary,
+          side: BorderSide(
+            color: canAddMore 
+                ? AppColors.primaryGreen 
+                : AppColors.textSecondary.withValues(alpha: 0.3),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
     );
   }
@@ -236,78 +356,44 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : _takePhoto,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.purple,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.camera_alt, size: 28),
-                        SizedBox(height: 6),
-                        Text(_takePhotoTitle, style: TextStyle(fontSize: 13)),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : _pickFromGallery,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brightBlue,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.photo_library, size: 28),
-                        SizedBox(height: 6),
-                        Text(
-                          _selectFromGalleryTitle,
-                          style: TextStyle(fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: isLoading ? null : _handleValidation,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
-                ),
-                child: isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.check_circle_outline),
-                          SizedBox(width: 12),
-                          Text(
-                            _validateButtonTitle,
-                            style: TextStyle(fontSize: 18),
-                          ),
-                        ],
-                      ),
+        child: SizedBox(
+          width: double.infinity,
+          height: 56,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : _handleValidation,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
-          ],
+            child: isLoading
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.check_circle_outline, size: 24),
+                      SizedBox(width: 12),
+                      Text(
+                        _validateButtonTitle,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
 }
+
