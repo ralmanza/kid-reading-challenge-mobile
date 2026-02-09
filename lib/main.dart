@@ -4,10 +4,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:mobileapp/core/theme/app_theme.dart';
 import 'package:mobileapp/presentation/screens/validate_summary.dart';
 import 'package:mobileapp/core/services/analytics_service.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   await AnalyticsService.instance.logAppOpened();
   
   runApp(
