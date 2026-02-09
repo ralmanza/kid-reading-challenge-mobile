@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_logger.dart';
+import '../../core/services/analytics_service.dart';
 import '../utils/app_snackbar.dart';
 import '../../core/utils/image_utils.dart';
 import '../providers/viewmodel_providers.dart';
@@ -64,6 +65,12 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
         setState(() {
           _selectedPhotos.add(optimizedPhoto);
         });
+        
+        AnalyticsService.instance.logPhotoAdded(
+          source: 'camera',
+          currentPhotoCount: _selectedPhotos.length,
+          maxPhotos: _maxPhotos,
+        );
       }
     } catch (e, stackTrace) {
       AppLogger.error('Error taking photo', e, stackTrace);
@@ -93,6 +100,14 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
         setState(() {
           _selectedPhotos.addAll(optimizedPhotos);
         });
+        
+        for (int i = 0; i < optimizedPhotos.length; i++) {
+          AnalyticsService.instance.logPhotoAdded(
+            source: 'gallery',
+            currentPhotoCount: _selectedPhotos.length - optimizedPhotos.length + i + 1,
+            maxPhotos: _maxPhotos,
+          );
+        }
       }
     } catch (e, stackTrace) {
       AppLogger.error('Error picking photos from gallery', e, stackTrace);
@@ -106,6 +121,10 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
     setState(() {
       _selectedPhotos.removeAt(index);
     });
+    
+    AnalyticsService.instance.logPhotoRemoved(
+      remainingPhotoCount: _selectedPhotos.length,
+    );
   }
 
   void _showPhotoPickerDialog() {
@@ -177,12 +196,25 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
   }
 
   void _handleValidation() {
+    final bookTitle = _titleController.text.trim();
+    final author = _authorController.text.trim();
+    
+    AnalyticsService.instance.logReadingSessionStarted(
+      bookTitle: bookTitle,
+      author: author.isEmpty ? null : author,
+      photoCount: _selectedPhotos.length,
+    );
+    
+    AnalyticsService.instance.logValidationStarted(
+      bookTitle: bookTitle,
+      author: author.isEmpty ? null : author,
+      photoCount: _selectedPhotos.length,
+    );
+    
     final input = ValidationInput(
       photos: _selectedPhotos,
-      bookTitle: _titleController.text.trim(),
-      author: _authorController.text.trim().isEmpty
-          ? null
-          : _authorController.text.trim(),
+      bookTitle: bookTitle,
+      author: author.isEmpty ? null : author,
     );
 
     ref.read(validationViewModelProvider.notifier).validateSummary(input);
@@ -205,6 +237,8 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
                       builder: (context) => QuizScreen(
                         result: result,
                         questions: result.suggestedQuestions,
+                        bookTitle: _titleController.text.trim(),
+                        photoCount: _selectedPhotos.length,
                       ),
                     ),
                   )
@@ -218,13 +252,14 @@ class _ValidateSummaryState extends ConsumerState<ValidateSummary> {
                   });
             } else {
               // No quiz, go directly to result screen
-              // Show confetti if reading was verified
               Navigator.of(context)
                   .push(
                     MaterialPageRoute(
                       builder: (context) => SummaryResultScreen(
                         result: result,
                         quizPassed: result.readingVerified,
+                        bookTitle: _titleController.text.trim(),
+                        photoCount: _selectedPhotos.length,
                       ),
                     ),
                   )

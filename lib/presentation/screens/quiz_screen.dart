@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/services/analytics_service.dart';
 import '../../data/models/suggested_question.dart';
 import '../../data/models/summary_analysis_response.dart';
 import '../viewmodels/quiz_state.dart';
@@ -17,15 +18,23 @@ final quizViewModelProvider =
 class QuizScreen extends ConsumerWidget {
   final SummaryAnalysisResponse result;
   final List<SuggestedQuestion> questions;
+  final String bookTitle;
+  final int photoCount;
 
   const QuizScreen({
     super.key,
     required this.result,
     required this.questions,
+    required this.bookTitle,
+    required this.photoCount,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    AnalyticsService.instance.logQuizScreenOpened(
+      questionCount: questions.length,
+    );
+    
     return ProviderScope(
       overrides: [
         quizViewModelProvider.overrideWith(
@@ -35,15 +44,25 @@ class QuizScreen extends ConsumerWidget {
           ),
         ),
       ],
-      child: _QuizScreenContent(questions: questions),
+      child: _QuizScreenContent(
+        questions: questions,
+        bookTitle: bookTitle,
+        photoCount: photoCount,
+      ),
     );
   }
 }
 
 class _QuizScreenContent extends ConsumerWidget {
   final List<SuggestedQuestion> questions;
+  final String bookTitle;
+  final int photoCount;
   
-  const _QuizScreenContent({required this.questions});
+  const _QuizScreenContent({
+    required this.questions,
+    required this.bookTitle,
+    required this.photoCount,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,6 +75,10 @@ class _QuizScreenContent extends ConsumerWidget {
             builder: (context) => SummaryResultScreen(
               result: next.result,
               quizPassed: next.passed,
+              bookTitle: bookTitle,
+              photoCount: photoCount,
+              quizScore: next.score,
+              totalQuestions: next.totalQuestions,
             ),
           ),
         );
@@ -68,7 +91,7 @@ class _QuizScreenContent extends ConsumerWidget {
         title: const Text('Quiz de Comprensión'),
         leading: IconButton(
           icon: const Icon(Icons.close),
-          onPressed: () => _showExitDialog(context),
+          onPressed: () => _showExitDialog(context, ref),
         ),
       ),
       body: quizState is QuizInProgress
@@ -157,7 +180,7 @@ class _QuizScreenContent extends ConsumerWidget {
     );
   }
 
-  void _showExitDialog(BuildContext context) {
+  void _showExitDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -172,6 +195,8 @@ class _QuizScreenContent extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () {
+              ref.read(quizViewModelProvider.notifier).abandonQuiz();
+              
               Navigator.of(context).pop();
               Navigator.of(context).pop();
             },

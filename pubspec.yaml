@@ -64,6 +64,10 @@ dependencies:
   # Dotted border for UI elements
   dotted_border: ^3.1.0
 
+  # Firebase
+  firebase_core: ^4.4.0
+  firebase_analytics: ^12.1.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

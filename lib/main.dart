@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:mobileapp/core/theme/app_theme.dart';
 import 'package:mobileapp/presentation/screens/validate_summary.dart';
+import 'package:mobileapp/core/services/analytics_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  await AnalyticsService.instance.logAppOpened();
+  
   runApp(
     const ProviderScope(
       child: MyApp(),

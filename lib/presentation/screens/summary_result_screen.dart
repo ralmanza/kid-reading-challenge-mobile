@@ -1,31 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/services/analytics_service.dart';
 import '../../data/models/summary_analysis_response.dart';
 import '../providers/viewmodel_providers.dart';
 import '../widgets/result_header.dart';
 import '../widgets/expandable_section.dart';
 import '../widgets/confetti_overlay.dart';
 
-class SummaryResultScreen extends ConsumerWidget {
+class SummaryResultScreen extends ConsumerStatefulWidget {
   final SummaryAnalysisResponse result;
   final bool? quizPassed;
+  final String bookTitle;
+  final int photoCount;
+  final int? quizScore;
+  final int? totalQuestions;
 
   const SummaryResultScreen({
     super.key,
     required this.result,
     this.quizPassed,
+    required this.bookTitle,
+    required this.photoCount,
+    this.quizScore,
+    this.totalQuestions,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SummaryResultScreen> createState() => _SummaryResultScreenState();
+}
+
+class _SummaryResultScreenState extends ConsumerState<SummaryResultScreen> {
+  bool _analyticsLogged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _logValidationResult();
+  }
+
+  void _logValidationResult() {
+    if (!_analyticsLogged) {
+      _analyticsLogged = true;
+      
+      final approved = widget.quizPassed ?? widget.result.readingVerified;
+      
+      AnalyticsService.instance.logValidationResult(
+        approved: approved,
+        hasQuiz: widget.quizPassed != null,
+        quizScore: widget.quizScore,
+        totalQuestions: widget.totalQuestions,
+        bookTitle: widget.bookTitle,
+        photoCount: widget.photoCount,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       appBar: AppBar(
         title: const Text('Resultado de Evaluación'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => _handleBack(context, ref),
+          onPressed: () => _handleBack(context),
         ),
       ),
       body: Stack(
@@ -39,7 +78,7 @@ class SummaryResultScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ResultHeader(result: result),
+                        ResultHeader(result: widget.result),
                         const SizedBox(height: 20),
 
                         ExpandableSection(
@@ -48,7 +87,7 @@ class SummaryResultScreen extends ConsumerWidget {
                           backgroundColor: AppColors.lightGreen,
                           iconColor: AppColors.success,
                           bulletIcon: Icons.check,
-                          items: result.strengths,
+                          items: widget.result.strengths,
                         ),
 
                         ExpandableSection(
@@ -57,7 +96,7 @@ class SummaryResultScreen extends ConsumerWidget {
                           backgroundColor: AppColors.lightBlue,
                           iconColor: AppColors.brightBlue,
                           bulletIcon: Icons.arrow_upward,
-                          items: result.areasToImprove,
+                          items: widget.result.areasToImprove,
                         ),
 
                         ExpandableSection(
@@ -66,7 +105,7 @@ class SummaryResultScreen extends ConsumerWidget {
                           backgroundColor: AppColors.lightPurple,
                           iconColor: AppColors.purple,
                           bulletIcon: Icons.circle,
-                          items: result.feedbackForChild,
+                          items: widget.result.feedbackForChild,
                         ),
 
                         ExpandableSection(
@@ -75,7 +114,7 @@ class SummaryResultScreen extends ConsumerWidget {
                           backgroundColor: AppColors.lightOrange,
                           iconColor: AppColors.orange,
                           bulletIcon: Icons.circle,
-                          items: result.feedbackForParents,
+                          items: widget.result.feedbackForParents,
                         ),
 
                         const SizedBox(height: 80),
@@ -99,7 +138,7 @@ class SummaryResultScreen extends ConsumerWidget {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => _handleBack(context, ref),
+                      onPressed: () => _handleBack(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryGreen,
                         foregroundColor: Colors.white,
@@ -120,14 +159,14 @@ class SummaryResultScreen extends ConsumerWidget {
             ),
           ),
           // CONFETTI OVERLAY - Should be on top
-          if (quizPassed == true) 
+          if (widget.quizPassed == true) 
             const ConfettiOverlay(),
         ],
       ),
     );
   }
 
-  void _handleBack(BuildContext context, WidgetRef ref) {
+  void _handleBack(BuildContext context) {
     ref.read(validationViewModelProvider.notifier).reset();
     Navigator.of(context).pop();
   }
