@@ -18,6 +18,7 @@ class ApiService {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'X-API-KEY': AppConfig.apiKey,
             },
           ),
         ) {
@@ -30,6 +31,14 @@ class ApiService {
       'baseUrl': AppConfig.baseUrl,
       'timeout': AppConfig.apiTimeoutSeconds,
     });
+  }
+
+  Future<void> wakeUpServer() async {
+    try {
+      await _dio.get(ApiConstants.healthEndpoint);
+    } on DioException catch (e) {
+      AppLogger.error('Wake up server failed', e, e.stackTrace);
+    }
   }
 
   Future<Map<String, dynamic>> validateSummary({
@@ -50,7 +59,7 @@ class ApiService {
           photos[i].path,
           filename: 'photo_$i.jpg',
         );
-        formData.files.add(MapEntry('files', file));
+        formData.files.add(MapEntry('images', file));
       }
 
       final response = await _dio.post(

@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:mobileapp/core/theme/app_theme.dart';
 import 'package:mobileapp/presentation/screens/validate_summary.dart';
 import 'package:mobileapp/core/services/analytics_service.dart';
+import 'package:mobileapp/data/services/api_service.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -11,6 +12,8 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  
+  ApiService().wakeUpServer();
   await AnalyticsService.instance.logAppOpened();
   
   runApp(
