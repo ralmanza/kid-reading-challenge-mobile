@@ -77,6 +77,22 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> getJobStatus(String jobId) async {
+    try {
+      final response = await _dio.get(
+        ApiConstants.jobStatusEndpoint(jobId),
+      );
+
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      AppLogger.error('getJobStatus failed', e, e.stackTrace);
+      throw _handleError(e);
+    } catch (e, stackTrace) {
+      AppLogger.error('Unexpected error in getJobStatus', e, stackTrace);
+      rethrow;
+    }
+  }
+
   String _handleError(DioException e) {
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
