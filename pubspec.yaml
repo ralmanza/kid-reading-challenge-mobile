@@ -126,13 +126,9 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/app_icon.png"
-  
+  image_path: "assets/icon/app_icon04.png"
   # Android adaptive icon (recommended for Android 8.0+)
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/icon/app_icon.png"
-  
+  adaptive_icon_foreground: "assets/icon/app_icon04.png"
   # Remove alpha channel for iOS
   remove_alpha_ios: true
-  # For details regarding fonts from package dependencies,
-  # see https://flutter.dev/to/font-from-package
